@@ -1,0 +1,89 @@
+<mujoco model="self_balancing_robot">
+  <compiler angle="degree" coordinate="local" meshdir="assets"/>
+  <option timestep="0.005" gravity="0 0 -9.81" integrator="RK4"/>
+
+  <asset>
+    <mesh name="chassis_mesh" file="chassis.stl"/>
+    <mesh name="wheel_left_mesh" file="left_wheel.stl"/>
+    <mesh name="wheel_right_mesh" file="right_wheel.stl"/>
+
+    <texture name="grid" type="2d" builtin="checker" width="512" height="512"
+             rgb1="0.85 0.85 0.85" rgb2="0.65 0.65 0.65"/>
+    <material name="grid_mat" texture="grid" texrepeat="10 10" reflectance="0.1"/>
+    <material name="chassis_mat" rgba="0.45 0.50 0.58 1"/>
+    <material name="wheel_mat" rgba="0.20 0.20 0.22 1"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0 0 2" dir="0 0 -1" diffuse="0.9 0.9 0.9"/>
+    <geom name="floor" type="plane" size="10 10 0.1" material="grid_mat"
+          friction="0.8 0.005 0.0001"/>
+
+    <!-- Replace Z with your wheel outer radius (meters) -->
+    <body name="chassis" pos="0 0 0.03634">
+      <freejoint name="root"/>
+
+      <!-- Paste SolidWorks Mass Properties relative to CS_Chassis (6 decimals) -->
+      <inertial pos="-0.000091 0.000449 0.082382"
+                mass="0.380739"
+                fullinertia="0.002210 0.001355 0.001046 -0.000001 0.000000 -0.000007"/>
+
+      <!-- Visual-only STL mesh -->
+      <geom name="chassis_visual" type="mesh" mesh="chassis_mesh"
+            material="chassis_mat" contype="0" conaffinity="0"/>
+
+      <!-- Simple box collision so the chassis hits the floor if it tips over -->
+      <geom name="chassis_col" type="box" pos="0 0 0.0865"
+            size="0.035 0.085 0.070" rgba="0 1 0 0.15"/>
+
+      <!-- IMU site: paste your Point_IMU measurement relative to CS_Chassis -->
+      <site name="imu_site" pos="0.00003 -0.07953 0.13308" size="0.005" rgba="1 0 0 1"/>
+
+      <!-- LEFT WHEEL (+Y offset from CS_Chassis) -->
+      <body name="wheel_left" pos="0 0.104 0">
+        <inertial pos="0.000000 0.000607 -0.007200"
+                  mass="0.082163"
+                  fullinertia="0.000038 0.000064 0.000038 0.000000 0.000000 0.000000"/>
+        <joint name="left_wheel_joint" type="hinge" axis="0 1 0"
+               damping="0.001" armature="0.0005"/>
+        <geom name="wheel_left_visual" type="mesh" mesh="wheel_left_mesh"
+              material="wheel_mat" contype="0" conaffinity="0"/>
+        <!-- Smooth collision cylinder spanning -half_width to +half_width along Y -->
+        <geom name="wheel_left_col" type="cylinder"
+              fromto="0 -0.016 0 0 0.016 0"
+              size="0.0361" friction="0.8 0.005 0.0001"
+              rgba="1 0.5 0 0.2"/>
+      </body>
+
+      <!-- RIGHT WHEEL (-Y offset from CS_Chassis) -->
+      <body name="wheel_right" pos="0 -0.104 0">
+        <inertial pos="0.000000 -0.000607 -0.007200"
+                  mass="0.082163"
+                  fullinertia="0.000038 0.000064 0.000038 0.000000 0.000000 0.000000"/>
+        <joint name="right_wheel_joint" type="hinge" axis="0 1 0"
+               damping="0.001" armature="0.0005"/>
+        <geom name="wheel_right_visual" type="mesh" mesh="wheel_right_mesh"
+              material="wheel_mat" contype="0" conaffinity="0"/>
+        <geom name="wheel_right_col" type="cylinder"
+              fromto="0 -0.016 0 0 0.016 0"
+              size="0.0361" friction="0.8 0.005 0.0001"
+              rgba="1 0.5 0 0.2"/>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <!-- Set gear to your motor's realistic torque in N·m (e.g., 0.1 to 0.5) -->
+    <motor name="left_motor" joint="left_wheel_joint" ctrlrange="-1 1" gear="0.25"/>
+    <motor name="right_motor" joint="right_wheel_joint" ctrlrange="-1 1" gear="0.25"/>
+  </actuator>
+
+  <sensor>
+    <accelerometer name="imu_accel" site="imu_site"/>
+    <gyro name="imu_gyro" site="imu_site"/>
+    <jointpos name="left_enc_pos" joint="left_wheel_joint"/>
+    <jointvel name="left_enc_vel" joint="left_wheel_joint"/>
+    <jointpos name="right_enc_pos" joint="right_wheel_joint"/>
+    <jointvel name="right_enc_vel" joint="right_wheel_joint"/>
+  </sensor>
+</mujoco>
